@@ -53,6 +53,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: bis-source-data-${{ github.run_id }}
-          path: |\n            bis-data/\n            bis-normalized/
+          path: |
+            bis-data/
+            bis-normalized/
           if-no-files-found: error
           retention-days: 30
