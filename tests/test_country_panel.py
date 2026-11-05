@@ -11,10 +11,10 @@ class CountryPanelTests(unittest.TestCase):
     def test_role_preserving_panel(self):
         with tempfile.TemporaryDirectory() as td:
             root=Path(td); archive=root/"WS_LBS_D_PUB_csv_col.zip"; out=root/"out"
-            content=("L_REP_CTY,L_CP_COUNTRY,L_PARENT_CTY,FREQ,2026-01,2026-Q1\\n"
-                     "CH,US,CH,M,1.5,2.5\\n"
-                     "US,CH,US,M,3.5,\\n"
-                     "XX,XX,XX,M,9,9\\n")
+            content=("L_REP_CTY,L_CP_COUNTRY,L_PARENT_CTY,FREQ,2026-01,2026-Q1\n"
+                     "CH,US,CH,M,1.5,2.5\n"
+                     "US,CH,US,M,3.5,\n"
+                     "XX,XX,XX,M,9,9\n")
             with zipfile.ZipFile(archive,"w") as z:
                 z.writestr("sample.csv",content)
             totals,coverage=build_panel(archive,"LBS_D_PUB",out)
