@@ -48,7 +48,7 @@ class SeriesCatalogueTests(unittest.TestCase):
             shared = [r for r in groups if r["module"] == "CBPOL" and r["country_count"] == 17]
             self.assertEqual(len(shared), 1)
             self.assertEqual(shared[0]["frequency_consistent_across_countries"], "yes")
-            shared_overlap = [r for r in overlaps if r["module"] == "CBPOL" and r["country_count"] == 13]
+            shared_overlap = [r for r in overlaps if r["module"] == "CBPOL" and r["country_count"] == 17]
             self.assertEqual(len(shared_overlap), 1)
             self.assertEqual(shared_overlap[0]["common_period_count"], 2)
             self.assertEqual(shared_overlap[0]["common_first_period"], "2020-01")
