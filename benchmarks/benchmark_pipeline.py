@@ -27,7 +27,7 @@ def rss_peak_mib() -> float | None:
     return round(value / 1024, 2) if platform.system() == "Linux" else round(value / (1024**2), 2)
 
 
-def benchmark(module: str, scale: int) -> dict:
+def run_once(module: str, scale: int) -> dict:
     rng = np.random.default_rng(20261105)
     started = time.perf_counter()
     operations = 0
@@ -96,7 +96,7 @@ def benchmark(module: str, scale: int) -> dict:
             operation = "bilateral exposure-weight propagation"
         else:
             result = (exposures + exposures.T) * 0.5
-            eigenvalues = np.linalg.eigvalsh(result[: min(n, 240), : min(n, 240)])
+            eigenvalues = np.linalg.eigvalsh(result)
             checksum = float(eigenvalues[:10].sum())
             operation = "consolidated symmetric exposure and eigenspectrum"
         operations = n**3
@@ -125,15 +125,46 @@ def benchmark(module: str, scale: int) -> dict:
     }
 
 
+def benchmark(module: str, scale: int, repeats: int) -> dict:
+    """Run independent deterministic repetitions and report robust timing statistics."""
+    timings = []
+    checksums = []
+    last = None
+    for _ in range(repeats):
+        last = run_once(module, scale)
+        timings.append(last["elapsed_seconds"])
+        checksums.append(last["checksum"])
+    ordered = sorted(timings)
+    median = float(np.median(ordered))
+    q1, q3 = (float(x) for x in np.percentile(ordered, [25, 75]))
+    last["elapsed_seconds"] = round(median, 6)
+    last["timing_seconds"] = {
+        "observations": timings,
+        "median": round(median, 6),
+        "q1": round(q1, 6),
+        "q3": round(q3, 6),
+        "iqr": round(q3 - q1, 6),
+    }
+    last["checksum_repetitions"] = checksums
+    last["repetitions"] = repeats
+    last["throughput_units_per_second"] = round(
+        last["operation_count_proxy"] / median, 2
+    ) if median else None
+    return last
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--module", choices=MODULES, required=True)
     parser.add_argument("--scale", type=int, default=1)
+    parser.add_argument("--repeats", type=int, default=5)
     parser.add_argument("--output", default="benchmark-result.json")
     args = parser.parse_args()
     if not 1 <= args.scale <= 3:
         raise SystemExit("--scale must be between 1 and 3")
-    result = benchmark(args.module, args.scale)
+    if not 3 <= args.repeats <= 9:
+        raise SystemExit("--repeats must be between 3 and 9")
+    result = benchmark(args.module, args.scale, args.repeats)
     Path(args.output).write_text(json.dumps(result, indent=2) + "\n", encoding="utf-8")
     print(json.dumps(result, indent=2))
 
