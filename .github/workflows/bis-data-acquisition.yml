@@ -58,6 +58,10 @@ jobs:
         run: |
           python -m unittest tests.test_country_coverage_audit -v
           python data_pipeline/country_coverage_audit.py --input-dir bis-normalized --output-dir bis-audit
+      - name: Validate BIS series catalogue
+        run: python -m unittest tests.test_series_catalog -v
+      - name: Build series catalogue and temporal overlap screens
+        run: python data_pipeline/series_catalog.py --input-dir bis-normalized --output-dir bis-series-catalog
       - name: Upload immutable source archives and normalized tables
         uses: actions/upload-artifact@v4
         with:
@@ -72,5 +76,12 @@ jobs:
         with:
           name: bis-country-coverage-audit-${{ github.run_id }}
           path: bis-audit/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload compact BIS series catalogue
+        uses: actions/upload-artifact@v4
+        with:
+          name: bis-series-catalog-${{ github.run_id }}
+          path: bis-series-catalog/
           if-no-files-found: error
           retention-days: 30
