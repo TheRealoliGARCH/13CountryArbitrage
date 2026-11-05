@@ -4,7 +4,8 @@ from data_pipeline.country_panel import COUNTRIES, MODULE_ROLES, build_panel
 
 class CountryPanelTests(unittest.TestCase):
     def test_country_universe_and_roles(self):
-        self.assertEqual(len(COUNTRIES),13)
+        self.assertEqual(len(COUNTRIES),17)
+        self.assertEqual({"IN", "FR", "PK", "RU"}.issubset(COUNTRIES), True)
         self.assertEqual(MODULE_ROLES["LBS_D_PUB"],["L_REP_CTY","L_CP_COUNTRY","L_PARENT_CTY"])
         self.assertEqual(MODULE_ROLES["CBS_PUB"],["L_REP_CTY","L_CP_COUNTRY"])
 
