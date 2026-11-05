@@ -1,0 +1,61 @@
+name: Compute Capacity Audit
+
+on:
+  workflow_dispatch:
+    inputs:
+      matrix_width:
+        description: "Parallel module jobs (1-7)"
+        required: true
+        default: "7"
+        type: choice
+        options: ["1", "2", "3", "4", "5", "6", "7"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: compute-capacity-audit-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  capacity:
+    name: "Runner probe — ${{ matrix.module }}"
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      max-parallel: ${{ fromJSON(inputs.matrix_width || '7') }}
+      matrix:
+        module: [CBPOL, EER, TC, CREDIT_GAP, DSR, LBS, CBS]
+    steps:
+      - name: Record runner capacity
+        shell: bash
+        run: |
+          mkdir -p audit
+          {
+            echo "module=${{ matrix.module }}"
+            echo "runner_os=$RUNNER_OS"
+            echo "runner_arch=$RUNNER_ARCH"
+            echo "runner_name=$RUNNER_NAME"
+            echo "utc_time=$(date -u +%FT%TZ)"
+            echo "logical_cpus=$(nproc)"
+            echo "cpu_info:"
+            lscpu | grep -E '^(Architecture|CPU\(s\)|Model name|Thread|Core|Socket)' || true
+            echo "memory:"
+            free -h
+            echo "disk:"
+            df -h .
+            echo "python:"
+            python --version
+            echo "python_cpu_count:"
+            python -c 'import os; print(os.cpu_count())'
+            echo "environment:"
+            env | grep -E '^(GITHUB_|RUNNER_)' | sort
+          } | tee "audit/${{ matrix.module }}-runner.txt"
+      - name: Upload runner audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: runner-audit-${{ matrix.module }}
+          path: audit/
+          if-no-files-found: error
+          retention-days: 14
