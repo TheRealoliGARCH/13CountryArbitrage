@@ -20,6 +20,12 @@ on:
         default: "7"
         type: choice
         options: ["1", "2", "3", "4", "5", "6", "7"]
+      repeats:
+        description: "Repeated observations per module (3-9)"
+        required: true
+        default: "5"
+        type: choice
+        options: ["3", "5", "7", "9"]
 
 permissions:
   contents: read
@@ -70,6 +76,7 @@ jobs:
           python benchmarks/benchmark_pipeline.py \
             --module "${{ matrix.module }}" \
             --scale "${{ inputs.scale || '1' }}" \
+            --repeats "${{ inputs.repeats || '5' }}" \
             --output "benchmark-results/${{ matrix.module }}-result.json"
       - name: Upload benchmark result
         uses: actions/upload-artifact@v4
