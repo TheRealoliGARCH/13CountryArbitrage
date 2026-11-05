@@ -1,0 +1,52 @@
+name: BIS Data Acquisition and Profile
+
+on:
+  workflow_dispatch:
+    inputs:
+      modules:
+        description: "Modules to acquire (space-separated; blank means all seven)"
+        required: false
+        default: ""
+        type: string
+  push:
+    branches: [main]
+    paths:
+      - "data_pipeline/**"
+      - ".github/workflows/bis-data-acquisition.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bis-data-acquisition-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  acquire:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    env:
+      PYTHONUNBUFFERED: "1"
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Acquire and profile BIS bulk archives
+        shell: bash
+        run: |
+          mkdir -p bis-data
+          if [[ -n "${{ inputs.modules }}" ]]; then
+            python data_pipeline/acquire_bis.py --modules ${{ inputs.modules }} --output-dir bis-data
+          else
+            python data_pipeline/acquire_bis.py --output-dir bis-data
+          fi
+      - name: Upload immutable source archives and manifest
+        uses: actions/upload-artifact@v4
+        with:
+          name: bis-source-data-${{ github.run_id }}
+          path: bis-data/
+          if-no-files-found: error
+          retention-days: 30
