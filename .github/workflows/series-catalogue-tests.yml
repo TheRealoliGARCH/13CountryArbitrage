@@ -29,7 +29,7 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Compile catalogue module
-        run: python -m py_compile data_pipeline/series_catalog.py
-      - name: Run synthetic catalogue tests
-        run: python -m unittest tests.test_series_catalog -v
+      - name: Compile BIS panel and catalogue modules
+        run: python -m py_compile data_pipeline/country_panel.py data_pipeline/country_coverage_audit.py data_pipeline/series_catalog.py
+      - name: Run synthetic country-panel, coverage-audit, and catalogue tests
+        run: python -m unittest tests.test_country_panel tests.test_country_coverage_audit tests.test_series_catalog -v
