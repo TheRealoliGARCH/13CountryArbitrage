@@ -40,12 +40,12 @@ class SeriesCatalogueTests(unittest.TestCase):
             catalogue, file_count = collect_series(root)
             self.assertEqual(file_count, sum(len(roles) * len(COUNTRIES) for roles in MODULE_ROLES.values()))
             cbpol = [r for r in catalogue if r["module"] == "CBPOL"]
-            self.assertEqual(len(cbpol), 14)  # 13 monthly series plus AU's separate daily series.
+            self.assertEqual(len(cbpol), 18)  # 17 monthly series plus AU's separate daily series.
             au = [r for r in cbpol if r["country_code"] == "AU"]
             self.assertEqual({r["frequency_profile"] for r in au}, {"monthly", "daily"})
             self.assertTrue(all(r["missing_period_statistics"] == "not_computed_expected_calendar_not_defined" for r in cbpol))
             groups, overlaps = build_comparability_and_overlap(catalogue)
-            shared = [r for r in groups if r["module"] == "CBPOL" and r["country_count"] == 13]
+            shared = [r for r in groups if r["module"] == "CBPOL" and r["country_count"] == 17]
             self.assertEqual(len(shared), 1)
             self.assertEqual(shared[0]["frequency_consistent_across_countries"], "yes")
             shared_overlap = [r for r in overlaps if r["module"] == "CBPOL" and r["country_count"] == 13]
