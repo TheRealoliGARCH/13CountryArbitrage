@@ -45,10 +45,14 @@ jobs:
           else
             python data_pipeline/acquire_bis.py --output-dir bis-data
           fi
-      - name: Upload immutable source archives and manifest
+      - name: Validate BIS normalization frequency parser
+        run: python -m unittest tests.test_bis_normalization -v
+      - name: Normalize BIS archives and build country-role coverage
+        run: python data_pipeline/normalize_bis.py --input-dir bis-data/raw --output-dir bis-normalized
+      - name: Upload immutable source archives, normalized tables and manifest
         uses: actions/upload-artifact@v4
         with:
           name: bis-source-data-${{ github.run_id }}
-          path: bis-data/
+          path: |\n            bis-data/\n            bis-normalized/
           if-no-files-found: error
           retention-days: 30
