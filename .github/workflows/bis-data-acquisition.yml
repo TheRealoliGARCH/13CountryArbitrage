@@ -49,6 +49,10 @@ jobs:
         run: python -m unittest tests.test_bis_normalization -v
       - name: Normalize BIS archives and build country-role coverage
         run: python data_pipeline/normalize_bis.py --input-dir bis-data/raw --output-dir bis-normalized
+      - name: Build 13-country role-preserving panels and coverage matrix
+        run: python data_pipeline/country_panel.py --input-dir bis-data/raw --output-dir bis-normalized
+      - name: Validate 13-country panel construction
+        run: python -m unittest tests.test_country_panel -v
       - name: Upload immutable source archives, normalized tables and manifest
         uses: actions/upload-artifact@v4
         with:
