@@ -4,7 +4,7 @@ from __future__ import annotations
 import argparse, csv, gzip, io, json, zipfile
 from collections import defaultdict
 from pathlib import Path
-from normalize_bis import period_frequency
+try:\n    from .normalize_bis import period_frequency\nexcept ImportError:\n    from normalize_bis import period_frequency
 
 COUNTRIES = {
     "AU":"Australia","AT":"Austria","CA":"Canada","DK":"Denmark",
