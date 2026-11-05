@@ -50,11 +50,11 @@ jobs:
         run: python -m unittest tests.test_bis_normalization -v
       - name: Normalize BIS archives and build country-role coverage
         run: python data_pipeline/normalize_bis.py --input-dir bis-data/raw --output-dir bis-normalized
-      - name: Build 13-country role-preserving panels and coverage matrix
+      - name: Build 17-country role-preserving panels and coverage matrix
         run: python data_pipeline/country_panel.py --input-dir bis-data/raw --output-dir bis-normalized
-      - name: Validate 13-country panel construction
+      - name: Validate 17-country panel construction
         run: python -m unittest tests.test_country_panel -v
-      - name: Audit 13-country coverage and frequency profile
+      - name: Audit 17-country coverage and frequency profile
         run: |
           python -m unittest tests.test_country_coverage_audit -v
           python data_pipeline/country_coverage_audit.py --input-dir bis-normalized --output-dir bis-audit
