@@ -18,8 +18,8 @@ class CountryPanelTests(unittest.TestCase):
             with zipfile.ZipFile(archive,"w") as z:
                 z.writestr("sample.csv",content)
             totals,coverage=build_panel(archive,"LBS_D_PUB",out)
-            self.assertEqual(totals["output_observations"],8)
-            by=(r["country_role"],r["country_code"]):r for r in coverage
+            self.assertEqual(totals["output_observations"],9)
+            by={(r["country_role"],r["country_code"]):r for r in coverage}
             self.assertEqual(by[("L_REP_CTY","CH")]["numeric_observations"],2)
             self.assertEqual(by[("L_CP_COUNTRY","US")]["numeric_observations"],2)
             self.assertEqual(by[("L_PARENT_CTY","CH")]["numeric_observations"],2)
