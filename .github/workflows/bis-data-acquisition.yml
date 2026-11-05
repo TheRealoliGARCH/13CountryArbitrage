@@ -12,6 +12,7 @@ on:
     branches: [main]
     paths:
       - "data_pipeline/**"
+      - "tests/**"
       - ".github/workflows/bis-data-acquisition.yml"
 
 permissions:
@@ -53,6 +54,10 @@ jobs:
         run: python data_pipeline/country_panel.py --input-dir bis-data/raw --output-dir bis-normalized
       - name: Validate 13-country panel construction
         run: python -m unittest tests.test_country_panel -v
+      - name: Audit 13-country coverage and frequency profile
+        run: |
+          python -m unittest tests.test_country_coverage_audit -v
+          python data_pipeline/country_coverage_audit.py --input-dir bis-normalized --output-dir bis-audit
       - name: Upload immutable source archives, normalized tables and manifest
         uses: actions/upload-artifact@v4
         with:
@@ -60,5 +65,6 @@ jobs:
           path: |
             bis-data/
             bis-normalized/
+            bis-audit/
           if-no-files-found: error
           retention-days: 30
