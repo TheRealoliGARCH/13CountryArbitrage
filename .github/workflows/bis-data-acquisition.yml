@@ -58,13 +58,19 @@ jobs:
         run: |
           python -m unittest tests.test_country_coverage_audit -v
           python data_pipeline/country_coverage_audit.py --input-dir bis-normalized --output-dir bis-audit
-      - name: Upload immutable source archives, normalized tables and manifest
+      - name: Upload immutable source archives and normalized tables
         uses: actions/upload-artifact@v4
         with:
           name: bis-source-data-${{ github.run_id }}
           path: |
             bis-data/
             bis-normalized/
-            bis-audit/
+          if-no-files-found: error
+          retention-days: 30
+      - name: Upload compact country coverage audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: bis-country-coverage-audit-${{ github.run_id }}
+          path: bis-audit/
           if-no-files-found: error
           retention-days: 30
