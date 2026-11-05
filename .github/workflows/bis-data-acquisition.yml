@@ -34,6 +34,8 @@ jobs:
         uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate BIS period-header parser
+        run: python -m unittest tests.test_bis_period_headers -v
       - name: Acquire and profile BIS bulk archives
         shell: bash
         run: |
