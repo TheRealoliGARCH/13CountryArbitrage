@@ -11,8 +11,9 @@ except ImportError:
 
 COUNTRIES = {
     "AU":"Australia","AT":"Austria","CA":"Canada","DK":"Denmark",
-    "DE":"Germany","LU":"Luxembourg","NL":"Netherlands","NZ":"New Zealand",
-    "NO":"Norway","SG":"Singapore","SE":"Sweden","CH":"Switzerland",
+    "DE":"Germany","FR":"France","IN":"India","LU":"Luxembourg",
+    "NL":"Netherlands","NZ":"New Zealand","NO":"Norway","PK":"Pakistan",
+    "RU":"Russia","SG":"Singapore","SE":"Sweden","CH":"Switzerland",
     "US":"United States",
 }
 MODULE_ROLES = {
