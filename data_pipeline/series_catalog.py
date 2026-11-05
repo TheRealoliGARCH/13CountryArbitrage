@@ -117,7 +117,8 @@ def build_comparability_and_overlap(catalogue):
             "dimension_match_basis": "exact_match_of_all_non_target_BIS_dimensions",
         })
         # Only compare a single series per country and a common frequency profile.
-        if len(countries) < 2 or any(len(by_country[c]) != 1 for c in countries) or len(frequency_profiles) != 1:
+        if (len(countries) < 2 or any(len(by_country[c]) != 1 for c in countries)
+                or len(frequency_profiles) != 1 or "+" in frequency_profiles[0]):
             continue
         period_sets = {c: set(json.loads(by_country[c][0]["periods_json"])) for c in countries}
         common = set.intersection(*(period_sets[c] for c in countries))
