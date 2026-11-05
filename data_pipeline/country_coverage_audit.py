@@ -4,7 +4,11 @@ from __future__ import annotations
 import argparse, csv, json
 from collections import defaultdict
 from pathlib import Path
-from data_pipeline.country_panel import COUNTRIES, MODULE_ROLES
+try:
+    from .country_panel import COUNTRIES, MODULE_ROLES
+except ImportError:
+    # Direct script execution places data_pipeline/ on sys.path, not the repo root.
+    from country_panel import COUNTRIES, MODULE_ROLES
 
 COVERAGE_FIELDS = [
     "module","country_code","country_name","country_role","series_rows",
