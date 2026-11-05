@@ -1,16 +1,10 @@
 #!/usr/bin/env python3
-"""Acquire and profile official BIS bulk CSV archives; wide-format aware.
-
-BIS column-oriented CSVs store observations in date-named columns. This profiler
-recognizes those columns, counts populated observation cells, and separately
-counts ISO country matches in named dimension fields. It makes no panel claims.
-"""
+"""Profile BIS column-oriented bulk CSV ZIP archives without melting them."""
 from __future__ import annotations
-import argparse,csv,hashlib,json,os,platform,sys,time,urllib.request,zipfile,io,re
+import argparse,csv,hashlib,json,os,platform,re,sys,time,urllib.request,zipfile,io
 from collections import Counter
 from datetime import datetime,timezone
 from pathlib import Path
-
 SOURCES={
 "CBPOL":("WS_CBPOL_csv_col.zip","https://data.bis.org/static/bulk/WS_CBPOL_csv_col.zip"),
 "EER":("WS_EER_csv_col.zip","https://data.bis.org/static/bulk/WS_EER_csv_col.zip"),
@@ -20,19 +14,17 @@ SOURCES={
 "LBS":("WS_LBS_D_PUB_csv_col.zip","https://data.bis.org/static/bulk/WS_LBS_D_PUB_csv_col.zip"),
 "CBS":("WS_CBS_PUB_csv_col.zip","https://data.bis.org/static/bulk/WS_CBS_PUB_csv_col.zip")}
 ISO2={"AU","AT","CA","DK","DE","LU","NL","NZ","NO","SG","SE","CH","US"}
-PERIOD=re.compile(r"^(?:\d{4}-\d{2}(?:-\d{2})?|\d{4}-Q[1-4])$")
+PERIOD=re.compile(r"^(?:\\d{4}-\\d{2}(?:-\\d{2})?|\\d{4}-Q[1-4])$")
 COUNTRY_FIELDS=("REF_AREA","BORROWERS_CTY","L_REP_CTY","L_CP_COUNTRY","L_PARENT_CTY")
-
 def sha(path):
  h=hashlib.sha256()
  with path.open("rb") as f:
   for b in iter(lambda:f.read(1048576),b""):h.update(b)
  return h.hexdigest()
-
 def get(url,target,timeout):
- t=time.perf_counter(); req=urllib.request.Request(url,headers={"User-Agent":"13CountryArbitrage/1.1"})
+ t=time.perf_counter();req=urllib.request.Request(url,headers={"User-Agent":"13CountryArbitrage/1.1"})
  with urllib.request.urlopen(req,timeout=timeout) as r,target.open("wb") as out:
-  status=getattr(r,"status",200); ctype=r.headers.get("Content-Type")
+  status=getattr(r,"status",200);ctype=r.headers.get("Content-Type")
   while True:
    b=r.read(1048576)
    if not b:break
@@ -40,12 +32,11 @@ def get(url,target,timeout):
  if not zipfile.is_zipfile(target):
   target.unlink(missing_ok=True);raise RuntimeError("Response was not a ZIP: "+url)
  return {"url":url,"http_status":status,"content_type":ctype,"download_seconds":round(time.perf_counter()-t,6),"bytes":target.stat().st_size,"sha256":sha(target)}
-
 def profile(z,member):
- t=time.perf_counter();nrows=0;cc=Counter();obs=Counter();pop=Counter();minp=maxp=None
+ t=time.perf_counter();nrows=0;cc=Counter();pop=Counter();numeric=Counter()
  with z.open(member) as raw:
   r=csv.DictReader(io.TextIOWrapper(raw,encoding="utf-8-sig",errors="replace",newline=""))
-  cols=r.fieldnames or []; periods=[c for c in cols if PERIOD.fullmatch(c)]
+  cols=r.fieldnames or [];periods=[c for c in cols if PERIOD.fullmatch(c)]
   dims=[c for c in cols if c not in periods]
   for row in r:
    nrows+=1
@@ -56,12 +47,10 @@ def profile(z,member):
     v=(row.get(p) or "").strip()
     if v:
      pop[p]+=1
-     try:float(v.replace(",",""));obs[p]+=1
+     try:float(v.replace(",",""));numeric[p]+=1
      except ValueError:pass
-  nonempty_periods=[p for p in periods if pop[p]]
-  if nonempty_periods:minp,maxp=nonempty_periods[0],nonempty_periods[-1]
- return {"member":member,"bytes_uncompressed":z.getinfo(member).file_size,"rows":nrows,"column_count":len(cols),"dimension_columns":dims,"period_column_count":len(periods),"period_columns_first":periods[:3],"period_columns_last":periods[-3:],"first_nonempty_period_column":minp,"last_nonempty_period_column":maxp,"country_code_row_counts":{f"{k[0]}:{k[1]}":v for k,v in sorted(cc.items())},"populated_observation_cells":sum(pop.values()),"numeric_observation_cells":sum(obs.values()),"profile_seconds":round(time.perf_counter()-t,6)}
-
+  nonempty=[p for p in periods if pop[p]]
+ return {"member":member,"bytes_uncompressed":z.getinfo(member).file_size,"rows":nrows,"column_count":len(cols),"dimension_columns":dims,"period_column_count":len(periods),"period_frequency_counts":{"daily":sum(len(x)==10 for x in periods),"monthly":sum(len(x)==7 for x in periods),"quarterly":sum("-Q" in x for x in periods)},"first_period_column":periods[0] if periods else None,"last_period_column":periods[-1] if periods else None,"first_nonempty_period_column":nonempty[0] if nonempty else None,"last_nonempty_period_column":nonempty[-1] if nonempty else None,"country_code_row_counts":{f"{k[0]}:{k[1]}":v for k,v in sorted(cc.items())},"populated_observation_cells":sum(pop.values()),"numeric_observation_cells":sum(numeric.values()),"profile_seconds":round(time.perf_counter()-t,6)}
 def main():
  p=argparse.ArgumentParser();p.add_argument("--output-dir",default="bis-data");p.add_argument("--timeout",type=int,default=180);p.add_argument("--modules",nargs="*",choices=tuple(SOURCES),default=list(SOURCES));a=p.parse_args()
  root=Path(a.output_dir);raw=root/"raw";raw.mkdir(parents=True,exist_ok=True)
@@ -75,7 +64,7 @@ def main():
    with zipfile.ZipFile(target) as z:
     members=z.namelist();profiles=[profile(z,n) for n in members if n.lower().endswith(".csv")]
    m["modules"][mod]={**meta,"archive_path":str(target),"archive_members":members,"csv_profiles":profiles,"status":"profiled" if profiles else "no_csv"}
-   print(f"{mod}: {meta['bytes']} bytes; "+", ".join(f"{x['rows']} rows x {x['column_count']} columns" for x in profiles))
+   print(f"{mod}: {meta['bytes']} bytes; "+", ".join(f"{x['rows']} rows x {x['column_count']} columns; {x['period_column_count']} period columns" for x in profiles))
   except Exception as e:
    bad.append(mod);m["modules"][mod]={"url":url,"status":"failed","error":repr(e)};print(mod,"FAILED",e,file=sys.stderr)
  m["completed_modules"]=[k for k,v in m["modules"].items() if v.get("status")=="profiled"];m["failed_modules"]=bad
